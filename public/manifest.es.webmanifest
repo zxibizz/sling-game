@@ -1,0 +1,26 @@
+{
+  "name": "Tirachinas",
+  "short_name": "Tirachinas",
+  "description": "Tensa el tirachinas y derriba las torres: sin anuncios, funciona sin conexión",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2f7fd8",
+  "theme_color": "#2f7fd8",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
