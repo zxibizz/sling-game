@@ -115,7 +115,7 @@ export class Game {
       area = it.w * it.h / 2;
     } else { shape = new Box(it.w / 2, it.h / 2); area = it.w * it.h; }
     body.createFixture(shape, { density: m.density, friction: m.friction, restitution: m.restitution });
-    const o = { id: nextId++, k: it.k, mat, w: it.w || 0, h: it.h || 0, r: it.r || 0, flip: !!it.flip, body, hp: 0, max: 0, dead: false, knock: 0 };
+    const o = { id: nextId++, k: it.k, mat, x0: it.x, y0: it.y, w: it.w || 0, h: it.h || 0, r: it.r || 0, flip: !!it.flip, body, hp: 0, max: 0, dead: false, knock: 0 };
     if (it.k === 'rock') { this.rocks.push(o); body.setUserData(o); return o; }
     o.max = o.hp = mat === 'gem' ? m.hp : strength(mat, area);
     body.setUserData(o);

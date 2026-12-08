@@ -113,7 +113,7 @@ loop((dt, now) => {
   if (!$('toast').hidden && time > toastT) $('toast').hidden = true;
   const g = mode === 'home' ? demoGame() : game;
   if (!g) return;
-  if ((mode === 'pause' || mode === 'home') && !view.busy && !perf && !fresh) return;   // nothing moves
+  if ((mode === 'pause' || (mode === 'home' && !view.busy)) && !perf && !fresh) return;   // nothing moves (a pause freezes the effects)
   fresh = false;
   const aim = mode === 'play' && game.state === 'aim' ? (drag && drag.power > 0 ? drag : keyAim) : null;
   view.draw(c, g, { time, dt: mode === 'pause' ? 0 : dt, aim, hint: mode === 'play' && game.level === 0 && totalStars() === 0 && !drag && game.shotsLeft === game.total, dim: mode === 'home' ? 0.38 : 0 });
@@ -163,7 +163,7 @@ document.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (e.code === 'Escape' || e.code === 'KeyP') { if (mode === 'play') pause(); else if (mode === 'pause') resume(); }
   else if (e.code === 'Space' || e.code === 'Enter') {
-    if (document.activeElement?.tagName === 'BUTTON') return;   // the button takes it
+    if (document.activeElement?.tagName === 'BUTTON' || drag) return;   // the button takes it; a finger is pulling
     if (mode === 'play') { if (game.state === 'aim') { const a = keyAim || { angle: 0.6, power: 0.7 }; game.launch(a.angle, a.power); } else game.act(); }
     else if (mode === 'home') startLevel(progress.at);
     else if (mode === 'pause') resume();
@@ -175,6 +175,8 @@ document.addEventListener('keydown', (e) => {
 // ---------- screens ----------
 const screens = ['home', 'pause', 'won', 'failed'];
 function show(id) { for (const s of screens) $(s).hidden = s !== id; $('hud').hidden = id === 'home'; if (id) $('toast').hidden = true; }
+// the pause hides the first-time word about a shot and the resume brings it back for the time it had left
+let toastLeft = 0;
 function showHome() {
   mode = 'home'; drag = null;
   show('home');
@@ -211,10 +213,17 @@ function showWon() {
 function showFailed() { $('failedLevel').textContent = String(game.level + 1); show('failed'); }
 function next() { startLevel(game.level + 1 < LEVELS.length ? game.level + 1 : 0); }
 function pause() {
+  // the end: the card at once (the pause and back buttons must answer in the moment before it comes by itself)
+  if (mode === 'won' && $('won').hidden) { showWon(); return; }
+  if (mode === 'failed' && $('failed').hidden) { showFailed(); return; }
   if (mode !== 'play') return;
-  mode = 'pause'; drag = null; fresh = true; show('pause');
+  toastLeft = $('toast').hidden ? 0 : toastT - time;
+  mode = 'pause'; drag = null; fresh = true; show('pause'); view.calm(c);
 }
-function resume() { mode = 'play'; show(null); }
+function resume() {
+  mode = 'play'; show(null);
+  if (toastLeft > 0) { $('toast').hidden = false; toastT = time + toastLeft; toastLeft = 0; }
+}
 
 // ---------- the levels sheet: every level's picture, its stars, locks ----------
 const levels = (() => {
@@ -274,7 +283,7 @@ on('btnWonLevels', () => levels.open());
 on('btnRetry', () => startLevel(game.level));
 on('btnFailedHome', showHome);
 on('btnFailedLevels', () => levels.open());
-on('btnRestart', () => { if (mode === 'play') startLevel(game.level); });
+on('btnRestart', () => { if (mode === 'play' || mode === 'won' || mode === 'failed') startLevel(game.level); });
 const langs = langSheet({ beforeReload: () => saveProgress() });
 const sets = settingsSheet(settings, { save: saveSettings, preview: sfx.tap });
 on('btnLang', () => langs.open());

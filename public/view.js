@@ -233,6 +233,8 @@ export function createView() {
     L.ox = Math.round((win.w - VW * L.u) / 2);
     backDirty = true;
   }
+  // the pause: the shake and the flash stop at once (they decay only while frames are drawn)
+  function calm(c) { shake = 0; flash = 0; for (const cv of [c?.cv, backC?.cv]) if (cv) cv.style.transform = ''; }
   function setLevel(def) { levelDef = def; backDirty = true; for (const p of parts) p.on = false; rings.length = 0; shake = 0; }
 
   // ---------- the background ----------
@@ -557,7 +559,7 @@ export function createView() {
   }
 
   return {
-    L, layout, setLevel, onEvents, draw,
+    L, layout, setLevel, onEvents, draw, calm,
     get busy() { return shake > 0 || flash > 0 || rings.length > 0 || parts.some((p) => p.on); },
     // CSS px → world
     worldX: (x) => (x - L.ox) / L.u,

@@ -35,7 +35,7 @@ export const LEVELS = [
     [0, 1, 2, 3].map((i) => crate('wood', 9.8 + i * 0.8, 0)), [0, 1, 2].map((i) => crate('wood', 10.2 + i * 0.8, 0.8)),
     [0, 1].map((i) => crate('glass', 10.6 + i * 0.8, 1.6)), crate('glass', 11, 2.4), gem(11, 3.2), gem(13.8, 0)),
   // 6 — a rock shelf
-  level([B, B, B, B], rock(12, 0, 3.4, 2), frame('glass', 12, 2), gem(12, 2), post('wood', 9.6, 0, 2.4), gem(10.4, 0)),
+  level([B, B, B, B], rock(12, 0, 3.4, 2), frame('glass', 12, 2), gem(12, 2), post('wood', 9.6, 0, 2.4), gem(8.9, 0)),
   // 7 — stone: the heavy ball
   level([H, H, B], frame('stone', 11, 0), gem(11, 0), crate('wood', 11, F), gem(11, F + 0.8)),
   // 8 — a stone wall in front
@@ -73,7 +73,7 @@ export const LEVELS = [
   // 21 — a glass town
   level([T, T, T, B], [8.4, 10, 11.6, 13.2].map((x, i) => [frame('glass', x, 0, 1.2, 0.9 + (i % 2) * 0.8), gem(x, 1.2 + (i % 2) * 0.8)])),
   // 22 — dominoes
-  level([B, B, B], [8, 8.9, 9.8, 10.7, 11.6].map((x) => post('wood', x, 0, 2.4)), rock(13, 0, 1.6, 0.6), gem(13, 0.6), post('glass', 12.5, 0.6, 1.4), gem(13.6, 0.6)),
+  level([B, B, B], [8, 8.9, 9.8, 10.7, 11.6].map((x) => post('wood', x, 0, 2.4)), rock(13.2, 0, 2.2, 0.6), post('glass', 12.35, 0.6, 1.4), gem(12.95, 0.6), gem(13.85, 0.6)),
   // 23 — a tall rock with a glass case
   level([B, H, T, B], rock(11.5, 0, 1.6, 4), frame('glass', 11.5, 4, 1.6, 1.1), gem(11.5, 4), gem(11.5, 5.4), crate('wood', 9.4, 0), gem(9.4, 0.8)),
   // 24 — the big castle

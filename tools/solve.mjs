@@ -43,14 +43,15 @@ if (isMainThread) {
   const want = process.argv.slice(2).map(Number).filter(Boolean);
   const list = want.length ? want.map((n) => n - 1) : LEVELS.map((_, i) => i);
   const out = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : {};
-  let next = 0, running = 0;
+  let next = 0, running = 0, failed = false;
   await new Promise((resolve) => {
     const spawn = () => {
       if (next >= list.length) { if (!running) resolve(); return; }
       const i = list[next++]; running++;
       const w = new Worker(new URL(import.meta.url), { workerData: i });
       w.on('message', (r) => {
-        out[i + 1] = r.shots;
+        if (r.stars) out[i + 1] = r.shots;   // a level not won keeps its old solution (and the run fails)
+        else failed = true;
         console.log(`level ${i + 1}: ${r.stars ? `won, ${r.stars} stars, ${r.shots.length}/${r.total} shots` : `NOT won, ${r.left} targets left`}  ${JSON.stringify(r.shots)}`);
       });
       w.on('exit', () => { running--; spawn(); });
@@ -59,4 +60,5 @@ if (isMainThread) {
   });
   const sorted = Object.fromEntries(Object.entries(out).sort((a, b) => a[0] - b[0]));
   writeFileSync(OUT, JSON.stringify(sorted, null, 0).replace(/\],"/g, '],\n"') + '\n');
+  if (failed) process.exitCode = 1;
 } else parentPort.postMessage(await solveLevel(workerData));

@@ -25,8 +25,8 @@ test('levels: 15 to 30, each with shots, a target and only known pieces', () => 
 
 test('levels: nothing falls or breaks by itself', () => {
   for (let i = 0; i < LEVELS.length; i++) {
-    const g = new Game(i);
-    const p0 = new Map(g.objs.map((o) => [o.id, { ...o.body.getPosition() }]));
+    const g = new Game(i);   // (measured from where the level puts each piece, before the settle steps)
+    const p0 = new Map(g.objs.map((o) => [o.id, { x: o.x0, y: o.y0 }]));
     for (let k = 0; k < 240; k++) g.step();
     assert.equal(g.broken, 0, `level ${i + 1}: a block broke by itself`);
     assert.equal(g.targets, g.targetsAll, `level ${i + 1}: a target broke by itself`);
