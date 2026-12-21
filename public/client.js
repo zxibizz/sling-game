@@ -19,9 +19,11 @@ import { perfStrip } from './kit/perf.js';
 import { Game } from './core.js';
 import { LEVELS } from './levels.js';
 import { createView, paintThumb } from './view.js';
+import { paintBird, paintPig } from './birds.js';
+import { nameCanvas } from './paper.js';
 import { sfx } from './sounds.js';
 
-addIcons({ gem: 'M7 3h10l5 9-5 9H7l-5-9z', ball: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z' });
+addIcons();
 const SET_KEY = 'sling.settings', SAVE_KEY = 'sling.save';
 const settings = loadSettings(SET_KEY, { vol: 0.6, music: 0.4, haptic: true });
 // stars: the best of every level (0 — not passed); at: the level the play button starts; seen: shot kinds already shown
@@ -54,7 +56,27 @@ function resize() {
   back = makeCanvas(document.body, back, { ...density, id: 'back' });
   view.layout(c, win, back);
   fresh = true;
+  drawName();
+  shownBird = '';
 }
+// the name: drawn as cut paper, its size from the styles by the number of its letters
+{
+  const h = document.querySelector('#home h1'), name = t('app.name');
+  h.style.setProperty('--n', Math.max(6, [...name].reduce((n, ch) => n + (ch > '\u2e7f' ? 1.4 : 1), 0))); h.setAttribute('aria-label', name);
+  h.replaceChildren(document.createElement('canvas'));
+}
+function drawName() {
+  if ($('home').hidden) return;
+  const h = document.querySelector('#home h1'), st = getComputedStyle(h);
+  nameCanvas(h.firstChild, t('app.name'), parseFloat(st.fontSize), st.fontFamily, c.dpr, ['#e2574c', '#3f86c4', '#5b9e6d', '#ee9a3c', '#8c6bb5']);
+}
+// a little picture in the bar or on a card: size — CSS px of its square, r — the body's radius in it
+function face(cv, size, r, paint) {
+  const d = c.dpr, g = cv.getContext('2d');
+  cv.width = cv.height = Math.round(size * d); cv.style.width = cv.style.height = size + 'px';
+  g.translate(cv.width / 2, cv.height / 2); paint(g, r * d, d);
+}
+let shownBird = '';
 initShell({ resize });
 const perf = perfStrip();
 
@@ -64,6 +86,8 @@ function hud() {
   if ($('hudGems').textContent !== gm) { $('hudGems').textContent = gm; bump($('hudGemsPill')); }
   const sh = String(game.shotsLeft);
   if ($('hudShots').textContent !== sh) { $('hudShots').textContent = sh; bump($('hudShotsPill')); }
+  const kind = game.next || shownBird || 'ball';   // the bird whose turn it is; the last one stays when they are all gone
+  if (kind !== shownBird) { shownBird = kind; face($('hudBird'), 30, 9, (g, r, u) => paintBird(g, kind, r, u)); face($('hudPig'), 26, 10, paintPig); }
 }
 function bump(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 function events(g, sound) {
@@ -116,7 +140,7 @@ loop((dt, now) => {
   if ((mode === 'pause' || (mode === 'home' && !view.busy)) && !perf && !fresh) return;   // nothing moves (a pause freezes the effects)
   fresh = false;
   const aim = mode === 'play' && game.state === 'aim' ? (drag && drag.power > 0 ? drag : keyAim) : null;
-  view.draw(c, g, { time, dt: mode === 'pause' ? 0 : dt, aim, hint: mode === 'play' && game.level === 0 && totalStars() === 0 && !drag && game.shotsLeft === game.total, dim: mode === 'home' ? 0.38 : 0 });
+  view.draw(c, g, { time, dt: mode === 'pause' ? 0 : dt, aim, hint: mode === 'play' && game.level === 0 && totalStars() === 0 && !drag && game.shotsLeft === game.total });
   if (perf) perf.draw(c.ctx, c.W, c.H, c.dpr, `v${VERSION} ${c.dpr.toFixed(2)}x`);
   const work = performance.now() - t0;
   if (perf) perf.frame(now, work);
@@ -180,6 +204,7 @@ let toastLeft = 0;
 function showHome() {
   mode = 'home'; drag = null;
   show('home');
+  drawName();
   $('starsN').textContent = String(totalStars());
   demo = null; fresh = true;
   updateHome();
@@ -210,7 +235,7 @@ function showWon() {
   for (let k = 0; k < game.stars; k++) setTimeout(() => { if (!$('won').hidden) sfx.star(k); }, 250 * k + 120);
   show('won');
 }
-function showFailed() { $('failedLevel').textContent = String(game.level + 1); show('failed'); }
+function showFailed() { $('failedLevel').textContent = String(game.level + 1); face($('failedPig'), 88, 32, paintPig); show('failed'); }
 function next() { startLevel(game.level + 1 < LEVELS.length ? game.level + 1 : 0); }
 function pause() {
   // the end: the card at once (the pause and back buttons must answer in the moment before it comes by itself)

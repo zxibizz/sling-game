@@ -48,6 +48,8 @@ def main():
         page.wait_for_selector('#home:not([hidden])')
         page.wait_for_timeout(1000)
         page.screenshot(path=str(OUT / 'home.png'))
+        blank = page.evaluate('[...document.querySelectorAll("use")].map((u) => u.getAttribute("href")).filter((h) => !document.querySelector(h))')
+        c.ok(not blank, 'every icon is in the page: ' + ' '.join(blank))
         page.click('#btnPlay')
         page.wait_for_function('__sling.mode === "play"')
         c.ok(page.evaluate('__sling.game.level') == 0 and page.evaluate('__sling.game.state') == 'aim', 'play: level 1, a shot in the sling')

@@ -1,21 +1,22 @@
 # Sling (sling-game)
 
 Pull the sling and knock the towers down: no ads, works offline. A family game of the slingshot-and-destruction
-kind: abstract pieces only — balls, crates, planks and wedges of glass, wood and stone, pink gems as the targets.
+kind: birds in the sling, crates, planks and wedges of glass, wood and stone, pink piglets as the targets. Everything
+is cut from paper; the birds are real ones (a robin, an owl, a canary, a puffin), all drawn in code.
 
 ## The game
 
 - Put a finger down anywhere on the field (the earth under the ground is handiest) and draw it away from where the shot
   should go: the shot follows in the sling and the first stretch of its flight is shown. Let go to shoot; bring the
   finger back to call it off. A mouse does the same; arrows aim and Space shoots.
-- A level is won when every gem is broken or has fallen off the field. Stars are for the shots left: two or more —
+- A level is won when every piglet is hit or has fallen off the field. Stars are for the shots left: two or more —
   three stars, one — two, none — one. The next level opens when one is passed.
-- Shots: the red ball; the heavy stone ball (from level 7) that breaks stone; the blue triple (from level 11) — a tap
-  in flight splits it into three; the bomb (from level 16) — a tap or a moment after it touches anything, a blast.
+- Shots: the robin; the heavy owl (from level 7) that breaks stone; the canary (from level 11) — a tap
+  in flight splits it into three; the puffin (from level 16) — a tap or a moment after it touches anything, a blast.
   A kind met for the first time says how it works.
 - Materials: glass breaks at a knock, wood takes a few, stone takes the heavy ball or the bomb. Damage comes from the
   contact's push (planck.js impulses) above each material's threshold; a block shows cracks as it weakens. Breaks
-  throw shards, splinters and dust and shake the screen a little; gems burst into sparks.
+  throw scraps of paper and dust and shake the screen a little; a hit piglet is gone in a soft white puff.
 - 24 levels built by hand (`public/levels.js`), every one checked: it stands still by itself and the solver
   (`tools/solve.mjs`) passes it with three stars by aims a person can hit (the aim's neighbours on the grid score too).
 
@@ -24,6 +25,7 @@ kind: abstract pieces only — balls, crates, planks and wedges of glass, wood a
 - `public/` — the game, served as it is (no build step):
   - `core.js` — the rules: the planck.js world at a fixed 1/60 s step, pieces, shots, damage, stars;
   - `levels.js` — the levels; `view.js` — layout and drawing (background canvas, cached sprites, particles);
+  - `paper.js` — a sheet of paper, its grain, the name on the home screen; `birds.js` — the birds and the piglet;
   - `sounds.js` — the recorded sounds (`sfx/`); `client.js` — screens and input;
   - `vendor/planck.mjs` — [planck.js](https://github.com/piqnt/planck.js) 1.5.1 (MIT, `vendor/LICENSE-planck.txt`),
     the ES module of the npm package minified with terser;
