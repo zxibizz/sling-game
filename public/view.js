@@ -242,16 +242,13 @@ export function createView() {
   }
   // a cut rope: the upper end drops and swings under its hook, the lower one flies off with a spin
   function cutRope(e) {
-    let best = null, at = 1.2, cut = null;
-    for (const [id, r] of ropeAt) {
-      const dx = r.bx - r.ax, dy = r.by - r.ay, k = Math.max(0.05, Math.min(0.95, ((e.x - r.ax) * dx + (e.y - r.ay) * dy) / (dx * dx + dy * dy || 1))), dist = Math.hypot(e.x - r.ax - dx * k, e.y - r.ay - dy * k);
-      if (dist < at) { at = dist; best = id; cut = { ...r, k }; }
-    }
-    if (best === null) return;
-    ropeAt.delete(best);
-    const len = Math.hypot(cut.bx - cut.ax, cut.by - cut.ay), up = len * cut.k;
+    const cut = ropeAt.get(e.id);
+    if (!cut) return;   // (never drawn: nothing to show falling)
+    ropeAt.delete(e.id);
+    const k = Math.max(0.05, Math.min(0.95, ((e.x - cut.ax) * (cut.bx - cut.ax) + (e.y - cut.ay) * (cut.by - cut.ay)) / ((cut.bx - cut.ax) ** 2 + (cut.by - cut.ay) ** 2 || 1)));
+    const len = Math.hypot(cut.bx - cut.ax, cut.by - cut.ay), up = len * k;
     cuts.push({ ax: cut.ax, ay: cut.ay, len: up, a: Math.atan2(cut.by - cut.ay, cut.bx - cut.ax), va: 0, t: 0 });
-    const low = len - up, mx = cut.ax + (cut.bx - cut.ax) * (1 + cut.k) / 2, my = cut.ay + (cut.by - cut.ay) * (1 + cut.k) / 2;
+    const low = len - up, mx = cut.ax + (cut.bx - cut.ax) * (1 + k) / 2, my = cut.ay + (cut.by - cut.ay) * (1 + k) / 2;
     spawn({ kind: 'cord', x: mx, y: my, vx: (Math.random() - 0.5) * 3, vy: 1.5, a: Math.atan2(cut.by - cut.ay, cut.bx - cut.ax), va: (Math.random() - 0.5) * 12, life: 1, size: low / 2, bounce: 0 });
     for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; spawn({ kind: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * 2.5, vy: Math.sin(a) * 2.5, life: 0.3, size: 0.12, grav: 0 }); }
   }
@@ -459,7 +456,7 @@ export function createView() {
   function drawRopes(ctx, g, d, s) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     for (const r of g.ropes || []) {
-      if (r.dead || r.o.dead) continue;
+      if (r.dead || r.o.dead) { ropeAt.delete(r.id); continue; }
       const q = r.o.body.getWorldPoint({ x: r.lx, y: r.ly });
       ropeAt.set(r.id, { ax: r.ax, ay: r.ay, bx: q.x, by: q.y });
       paintRope(ctx, sx(r.ax) * d, sy(r.ay) * d, sx(q.x) * d, sy(q.y) * d, s, d);
@@ -502,6 +499,7 @@ export function createView() {
 
   return {
     L, layout, setLevel, onEvents, draw, calm,
+    get ropes() { return [...ropeAt.keys()]; },   // the ropes it last drew (for test/view.test.js)
     get busy() { return shake > 0 || flash > 0 || rings.length > 0 || pads.some((p) => p.t < 0.7) || cuts.some((c) => c.t < 3) || parts.some((p) => p.on); },
     // CSS px → world
     worldX: (x) => (x - L.ox) / L.u,

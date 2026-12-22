@@ -116,3 +116,14 @@ test('rules: the aim shows the start of the real flight', () => {
   const s = g.shots[0].body.getPosition(), last = pts[pts.length - 1];
   assert.ok(Math.hypot(s.x - last.x, s.y - last.y) < 0.15, `the shot is ${Math.hypot(s.x - last.x, s.y - last.y).toFixed(2)} m off the shown path`);
 });
+
+test('rules: TNT going off on the last shot after the long wait still breaks what it reaches', () => {
+  const g = new Game({ shots: ['ball'], items: [{ k: 'tnt', x: 9, y: 0.4, w: 0.8, h: 0.8 }, gem(10, 0)] });
+  g.queue.length = 0; g.state = 'wait'; g.waitT = 6.5;   // the last shot is spent and the wait is over
+  const tnt = g.objs.find((o) => o.k === 'tnt');
+  tnt.lit = true; tnt.fuse = STEP;
+  g.step();
+  assert.notEqual(g.state, 'failed', 'what the blast broke is still to be taken away');
+  g.step();
+  assert.equal(g.state, 'won');
+});

@@ -18,7 +18,7 @@ import { $, on, sheet, langSheet, settingsSheet, anySheetOpen, closeTopSheet, ve
 import { perfStrip } from './kit/perf.js';
 import { Game } from './core.js';
 import { LEVELS, CHAPTERS } from './levels.js';
-import { starsOf as starsIn, totalStars as sumStars, unlocked as isOpen, chapterOf as chapterIn, chapterOpen, firstToPlay, nextAfter } from './progress.js';
+import { starsOf as starsIn, totalStars as sumStars, unlocked as isOpen, chapterOf as chapterIn, chapterOpen, firstToPlay, nextAfter, cleanSave } from './progress.js';
 import { createView, paintThumb, themeOf } from './view.js';
 import { paintBird, paintPig } from './birds.js';
 import { nameCanvas } from './paper.js';
@@ -28,7 +28,7 @@ addIcons();
 const SET_KEY = 'sling.settings', SAVE_KEY = 'sling.save';
 const settings = loadSettings(SET_KEY, { vol: 0.6, music: 0.4, haptic: true });
 // stars: the best of every level (0 — not passed); at: the level the play button starts; seen: shot kinds already shown
-const progress = { stars: [], at: 0, seen: [], ...load(SAVE_KEY, 1, {}) };
+const progress = cleanSave(load(SAVE_KEY, 1, {}), LEVELS.length);
 const saveSettings = () => save(SET_KEY, settings);
 const saveProgress = () => save(SAVE_KEY, progress);
 initAudio(settings);
@@ -39,7 +39,7 @@ const starsOf = (i) => starsIn(progress.stars, i);
 const chapterOf = (i) => chapterIn(CHAPTERS, i);
 const unlocked = (i) => isOpen(CHAPTERS, progress.stars, i);
 const totalStars = () => sumStars(progress.stars);
-if (query.has('level')) progress.at = Math.max(0, Math.min(LEVELS.length - 1, Number(query.get('level')) - 1));
+if (query.has('level')) progress.at = Math.max(0, Math.min(LEVELS.length - 1, Math.trunc(Number(query.get('level')) || 1) - 1));
 
 // ---------- the game ----------
 // home; play; pause; won and failed: the end, the card is coming or shown

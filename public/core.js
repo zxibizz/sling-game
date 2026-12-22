@@ -203,7 +203,7 @@ export class Game {
     this.world.destroyJoint(rope.joint);
     rope.o.body.setAwake(true);
     this.hold = this.time + CUT_HOLD;
-    this.events.push({ type: 'cut', x, y });
+    this.events.push({ type: 'cut', x, y, id: rope.id });
   }
   untie(o) { for (const r of this.ropes) if (r.o === o) r.dead = true; }   // (the joints go with the body)
 
@@ -458,7 +458,7 @@ export class Game {
       this.events.push({ type: 'won', stars: this.stars });
       return;
     }
-    const busy = this.time < this.hold || this.objs.some((o) => o.lit && !o.dead);   // the shot is still going on
+    const busy = this.time < this.hold || this.pending.length > 0 || this.objs.some((o) => o.lit && !o.dead);   // the shot is still going on
     if (this.state === 'fly' && this.shots.length === 0 && !busy) {
       if (this.queue.length) { this.state = 'aim'; this.events.push({ type: 'ready', kind: this.queue[0] }); }
       else { this.state = 'wait'; this.waitT = 0; }

@@ -30,3 +30,15 @@ export function nextAfter(chapters, stars, i) {
   const k = firstToPlay(chapters, stars, c + 1);
   return k < 0 ? chapters[c + 1].from : k;
 }
+
+// a save as the game can use it, whatever was stored: count — how many levels there are. Stars that make sense are
+// kept, anything else reads as not passed; what else the save holds stays.
+export function cleanSave(raw, count) {
+  const s = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  return {
+    ...s,
+    stars: Array.isArray(s.stars) ? Array.from(s.stars.slice(0, count), (n) => (Number.isInteger(n) && n >= 0 && n <= 3 ? n : 0)) : [],
+    at: Number.isInteger(s.at) && s.at >= 0 && s.at < count ? s.at : 0,
+    seen: Array.isArray(s.seen) ? s.seen.filter((k) => typeof k === 'string') : [],
+  };
+}
