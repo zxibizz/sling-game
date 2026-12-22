@@ -17,7 +17,7 @@ test('levels: 15 to 30, each with shots, a target and only known pieces', () => 
     assert.ok(L.shots.length >= 3 && L.shots.every((k) => SHOT[k]), `level ${i + 1}: shots`);
     assert.ok(L.items.some((it) => it.k === 'target'), `level ${i + 1}: a target`);
     for (const it of L.items) {
-      assert.ok(['block', 'ball', 'tri', 'target', 'rock'].includes(it.k), `level ${i + 1}: ${it.k}`);
+      assert.ok(['block', 'ball', 'tri', 'target', 'rock', 'tnt', 'pad'].includes(it.k), `level ${i + 1}: ${it.k}`);
       assert.ok(it.x > 3.5 && it.x < 12.4, `level ${i + 1}: a piece at x ${it.x} is out of the field`);
     }
   }
