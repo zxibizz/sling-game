@@ -2,7 +2,7 @@
 // Each shot: every aim on a grid (angle and power) is played from the start of the level; an aim scores by the
 // targets broken, then the blocks; the score is smoothed with its neighbours on the grid, so the chosen aim is one a
 // person can hit — not a single lucky pixel. Levels run in parallel workers.
-//   node tools/solve.mjs [level numbers, from 1]      e.g. node tools/solve.mjs 3 7
+//   node tools/solve.mjs [level numbers, from 1]      e.g. node tools/solve.mjs 3 7      (JOBS=2: two workers)
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { cpus } from 'node:os';
@@ -10,7 +10,7 @@ import { cpus } from 'node:os';
 const OUT = new URL('../test/solutions.json', import.meta.url);
 const ANGLES = []; for (let a = -10; a <= 77.5; a += 2.5) ANGLES.push(a);
 const POWERS = []; for (let p = 0.4; p <= 1.0001; p += 0.05) POWERS.push(Math.round(p * 100) / 100);
-const SPLIT = 0.45;
+const TAPS = { triple: [0.45], dash: [-1, 0.15, 0.3, 0.45, 0.6] };   // seconds after the launch
 
 async function solveLevel(i) {
   const { Game, SHOT } = await import('../public/core.js');
@@ -23,14 +23,16 @@ async function solveLevel(i) {
   const score = (g) => (g.targetsAll - g.targets) * 1000 + g.broken * 10 + g.objs.reduce((n, o) => n + (o.max - o.hp), 0) + (g.state === 'won' ? 5000 : 0);
   for (let k = 0; k < run([]).total; k++) {
     const kind = run(done).next;
-    const grid = ANGLES.map((a) => POWERS.map((p) => score(run([...done, [a, p, kind === 'triple' ? SPLIT : -1]]))));
     let best = null;
-    for (let x = 0; x < ANGLES.length; x++) for (let y = 0; y < POWERS.length; y++) {
-      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => grid[x + dx]?.[y + dy]).filter((v) => v !== undefined);
-      const s = grid[x][y] * 0.5 + 0.5 * nb.reduce((m, v) => m + v, 0) / nb.length;
-      if (!best || s > best.s) best = { s, a: ANGLES[x], p: POWERS[y] };
+    for (const tap of TAPS[kind] || [-1]) {   // the dash: when to tap is a part of the aim
+      const grid = ANGLES.map((a) => POWERS.map((p) => score(run([...done, [a, p, tap]]))));
+      for (let x = 0; x < ANGLES.length; x++) for (let y = 0; y < POWERS.length; y++) {
+        const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => grid[x + dx]?.[y + dy]).filter((v) => v !== undefined);
+        const s = grid[x][y] * 0.5 + 0.5 * nb.reduce((m, v) => m + v, 0) / nb.length;
+        if (!best || s > best.s) best = { s, a: ANGLES[x], p: POWERS[y], tap };
+      }
     }
-    done.push([best.a, best.p, kind === 'triple' ? SPLIT : -1]);
+    done.push([best.a, best.p, best.tap]);
     const g = run(done);
     if (g.state === 'won') return { shots: done, stars: g.stars, total: g.total };
   }
@@ -56,7 +58,7 @@ if (isMainThread) {
       });
       w.on('exit', () => { running--; spawn(); });
     };
-    for (let k = 0; k < Math.max(1, cpus().length - 1); k++) spawn();
+    for (let k = 0; k < (Number(process.env.JOBS) || Math.max(1, cpus().length - 1)); k++) spawn();
   });
   const sorted = Object.fromEntries(Object.entries(out).sort((a, b) => a[0] - b[0]));
   writeFileSync(OUT, JSON.stringify(sorted, null, 0).replace(/\],"/g, '],\n"') + '\n');
