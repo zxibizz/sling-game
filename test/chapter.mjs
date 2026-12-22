@@ -20,7 +20,8 @@ export function chapterTests(id) {
       for (const it of L.items) {
         assert.ok(['block', 'ball', 'tri', 'target', 'rock', 'tnt', 'pad'].includes(it.k), `level ${i + 1}: ${it.k}`);
         const top = it.y + (it.h ? it.h / 2 : it.r || 0);
-        assert.ok(it.x >= 4.5 && it.x <= 12.4 && top <= 6.5, `level ${i + 1}: a ${it.k} at x ${it.x}, top ${top} is out of the field`);
+        const high = it.hang ? 7 : 6.5;   // a hung load is meant to be up there, under its hook, still in sight
+        assert.ok(it.x >= 4.5 && it.x <= 12.4 && top <= high, `level ${i + 1}: a ${it.k} at x ${it.x}, top ${top} is out of the field`);
       }
     }
   });
@@ -52,18 +53,24 @@ export function chapterTests(id) {
     }
   });
 
-  test(`${id}: the solutions are not a lucky pixel — an aim a little off still gets a target`, () => {
+  // the first shot may only open the way (shutters, a rope): then the rest of the solution has to win after the miss
+  test(`${id}: the solutions are not a lucky pixel — a first aim a little off still gets a target or still wins`, () => {
     let ok = 0, all = 0;
     for (const i of numbers) {
-      const [a, p, s] = SOL[i + 1][0];
+      const [[a, p, s], ...rest] = SOL[i + 1];
       for (const [da, dp] of [[1.2, 0], [-1.2, 0], [0, 0.02], [0, -0.02]]) {
         const g = new Game(i);
         g.play(rad(a + da), p + dp, s);
         all++;
-        if (g.targets < g.targetsAll) ok++;
+        let got = g.targets < g.targetsAll;
+        if (!got) {
+          for (const [a2, p2, s2] of rest) if (g.state !== 'won') g.play(rad(a2), p2, s2);
+          got = g.state === 'won';
+        }
+        if (got) ok++;
       }
     }
-    console.log(`${id}: ${ok} of ${all} near-misses get a target`);
-    assert.ok(ok / all > 0.75, `only ${ok} of ${all} near-misses get a target`);
+    console.log(`${id}: ${ok} of ${all} near-misses get a target or win`);
+    assert.ok(ok / all > 0.75, `only ${ok} of ${all} near-misses get a target or win`);
   });
 }
