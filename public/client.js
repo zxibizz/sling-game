@@ -39,8 +39,6 @@ const starsOf = (i) => starsIn(progress.stars, i);
 const chapterOf = (i) => chapterIn(CHAPTERS, i);
 const unlocked = (i) => isOpen(CHAPTERS, progress.stars, i);
 const totalStars = () => sumStars(progress.stars);
-// shots for three stars
-const parOf = (def) => def.par ?? Math.max(1, def.shots.length - 2);
 if (query.has('level')) progress.at = Math.max(0, Math.min(LEVELS.length - 1, Number(query.get('level')) - 1));
 
 // ---------- the game ----------
@@ -118,11 +116,11 @@ function events(g, sound) {
 }
 // a shot kind or a thing met for the first time: a short word on what it does, one after another
 let toastT = 0, hints = [];
-function hint(key) { if (!progress.seen.includes(key) && !hints.includes(key)) hints.push(key); }
+function hint(key, first = false) { if (!progress.seen.includes(key) && !hints.includes(key)) hints[first ? 'unshift' : 'push'](key); }
 // seen keeps the birds by their kind (as older saves do) and the things as 'thing.…'
 function newKind() {
   const k = game && game.state === 'aim' ? game.next : null;
-  if (k && k !== 'ball' && !progress.seen.includes(k)) hint(k);
+  if (k && k !== 'ball') hint(k, true);   // the bird in the sling comes before the things
 }
 function newThings(def) {
   for (const it of def.items) {
@@ -266,7 +264,7 @@ function showWon() {
   $('wonLevel').textContent = String(game.level + 1);
   const st = $('wonStars').children;
   for (let k = 0; k < 3; k++) st[k].classList.toggle('on', k < game.stars);
-  $('wonPar').textContent = t('won.par', parOf(game.def));
+  $('wonPar').textContent = t('won.par', game.par);
   $('wonPar').hidden = game.stars >= 3;
   for (let k = 0; k < game.stars; k++) setTimeout(() => { if (!$('won').hidden) sfx.star(k); }, 250 * k + 120);
   show('won');
