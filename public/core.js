@@ -25,9 +25,9 @@ const OUT = { x0: -4, x1: VW + 5, y0: -4 };
 
 // strength: damage it takes to break; th: a push under this does nothing (resting weight, a gentle bump)
 export const MAT = {
-  glass: { density: 0.9, friction: 0.35, restitution: 0.1, hp: 1.4, th: 0.55 },
-  wood: { density: 0.75, friction: 0.65, restitution: 0.05, hp: 3.6, th: 0.7 },
-  stone: { density: 2.2, friction: 0.85, restitution: 0.02, hp: 24, th: 1.2 },
+  glass: { density: 0.9, friction: 0.35, restitution: 0.1, hp: 1.8, th: 0.55 },
+  wood: { density: 0.75, friction: 0.65, restitution: 0.05, hp: 8, th: 1.0 },
+  stone: { density: 2.2, friction: 0.85, restitution: 0.02, hp: 30, th: 1.5 },
   gem: { density: 0.8, friction: 0.6, restitution: 0.1, hp: 1.8, th: 0.6 },
   rock: { density: 0, friction: 0.9, restitution: 0.05 },
   tnt: { density: 0.8, friction: 0.65, restitution: 0.05, hp: 1.6, th: 0.8 },
