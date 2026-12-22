@@ -16,9 +16,6 @@ const PM = (x, w, deg, y) => ({ ...P(x, w, deg), y });
 const fr = (p, t, x, y, w, h, pw = 0.3, th = 0.3) => [box(p, x - w / 2 + pw / 2, y, pw, h), box(p, x + w / 2 - pw / 2, y, pw, h), box(t, x, y + h, w, th)];
 
 export default [
-  // A tower behind a wall: fly over, and the pad sends the bird back into the tower.
-  par(1, lv([B, B, B],
-      R(6, 6.7, 0, 4.6), fr('wood', 'wood', 9, 0, 2, 1.5), fr('wood', 'wood', 9, 1.8, 2, 1.5), fr('wood', 'stone', 9, 3.6, 2, 1.2, 0.3, 0.6), gem(9, 0), gem(9, 1.8), gem(9, 3.6), P(11.9, 4.6, 80))),
   // Delivery: cut the rope, the TNT drops on the pad and flies to the piglets by itself.
   par(1, lv([B, B],
       R(4.8, 5.6, 0, 2.6), hung(tnt(7, 3.4), 2.8), P(7.1, 2, -45), R(9.4, 11.3, 1.6, 2.1), R(11.3, 12.3, 0, 2.1), gem(10, 0), gem(10.85, 0), gem(11.7, 2.1))),
@@ -40,9 +37,9 @@ export default [
   // A ball in a shaft: cut the rope, the ball lands on the pad and rolls to the helmet.
   par(1, lv([B, B],
       R(5.4, 6, 0, 3.4), R(7.3, 11.1, 1.7, 3.4), R(11.1, 12.3, 0, 3.4), hung(ball('stone', 6.65, 3.2, 0.5), 2.6), P(6.75, 1.4, -38), helmet(8.7, 0), gem(11.5, 3.4))),
-  // A slot: lob onto the pad, and only then tap, so that the dash goes in at the door.
+  // A slot: lob over the rock, and only then tap, so that the dash goes in at the door.
   par(1, lv([D, B, D],
-      R(5, 5.6, 0, 3.6), P(4.55, 3.3, 72), R(8, 12.2, 0, 2.4), W(8.1, 8.4, 2.4, 4), R(11.6, 12.2, 2.4, 4), S(7.9, 12.2, 4, 4.9), gem(9.1, 2.4), gem(10, 2.4), gem(10.9, 2.4))),
+      R(5, 5.6, 0, 3.6), R(8, 12.2, 0, 2.4), W(8.1, 8.4, 2.4, 4), R(11.6, 12.2, 2.4, 4), S(7.9, 12.2, 4, 4.9), gem(9.1, 2.4), gem(10, 2.4), gem(10.9, 2.4))),
   // A ball over the wall: push it off, and the pad throws it across to the helmet.
   par(1, lv([B, B, B],
       R(5, 6.1, 0, 4.2), ball('stone', 5.7, 4.2, 0.45), P(7.4, 2.6, -20), R(9, 9.5, 0, 1.9), R(11.7, 12.4, 0, 3.4), helmet(10.6, 0))),

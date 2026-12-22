@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unlocked, nextAfter, chapterOpen, cleanSave } from '../public/progress.js';
+import { unlocked, nextAfter, freshAfter, chapterOpen, cleanSave } from '../public/progress.js';
 import { LEVELS, CHAPTERS } from '../public/levels.js';
 
 const CH = [{ id: 'a', from: 0, size: 5, need: 0 }, { id: 'b', from: 5, size: 5, need: 8 }];
@@ -50,4 +50,15 @@ test('progress: a broken save reads as far as it makes sense', () => {
   assert.deepEqual(cleanSave({ stars: [3, null, 2, 7, '1', 1.5, -1, 1], at: 4, seen: ['bomb', 5], x: 1 }, 62), { stars: [3, 0, 2, 0, 0, 0, 0, 1], at: 4, seen: ['bomb'], x: 1 });
   assert.equal(cleanSave({ stars: Array(70).fill(1), at: -1 }, 62).stars.length, 62);
   for (const raw of [null, 5, 'x', []]) assert.deepEqual(cleanSave(raw, 62), { stars: [], at: 0, seen: [] });
+});
+
+test('progress: the play button leaves a passed level for one still to be passed', () => {
+  // as the game does when it loads a save
+  const loaded = (raw) => { const p = cleanSave(raw, LEVELS.length), at = p.stars[p.at] ? freshAfter(CHAPTERS, p.stars, p.at) : -1; return at < 0 ? p.at : at; };
+  const old = Array(62).fill(3);   // everything of 0.3.0, three chapters
+  for (const at of [0, 30, 61]) assert.equal(loaded({ stars: old, at }), 62, `at ${at}`);
+  assert.equal(CHAPTERS[3].from, 62);
+  assert.equal(loaded({ stars: [3, 3], at: 2 }), 2);
+  assert.equal(loaded({ stars: [3, 3, 3], at: 5 }), 5);
+  assert.equal(loaded({ stars: Array(LEVELS.length).fill(3), at: 40 }), 40);
 });

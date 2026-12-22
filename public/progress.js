@@ -31,6 +31,15 @@ export function nextAfter(chapters, stars, i) {
   return k < 0 ? chapters[c + 1].from : k;
 }
 
+// the level still to be passed that the play button goes to from a passed level i: the next one, else the first open one
+// of the chapters in turn; -1 — there is none
+export function freshAfter(chapters, stars, i) {
+  const next = nextAfter(chapters, stars, i);
+  if (next >= 0 && !starsOf(stars, next)) return next;
+  for (let c = 0; c < chapters.length; c++) { const k = firstToPlay(chapters, stars, c); if (k >= 0) return k; }
+  return -1;
+}
+
 // a save as the game can use it, whatever was stored: count — how many levels there are. Stars that make sense are
 // kept, anything else reads as not passed; what else the save holds stays.
 export function cleanSave(raw, count) {

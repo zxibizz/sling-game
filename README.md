@@ -12,12 +12,12 @@ is cut from paper; the birds are real ones (a robin, an owl, a canary, a puffin,
 - A level is won when every piglet is hit or has fallen off the field. Stars are for how few birds it took: up to the
   level's `par` — three stars, one more — two, otherwise one.
 - Chapters: Green Valley (21 levels), Powder Town (20, opens at 15 stars in all), Stone Hills (21, at 30), Ropes (25,
-  at 45), Springs (22, at 60) — 109 levels, built by hand (`public/levels/`). In an open chapter every passed level
+  at 45), Springs (21, at 60) — 108 levels, built by hand (`public/levels/`). In an open chapter every passed level
   and the first three not yet passed can be played; what is passed stays open. Every level is checked: it stands still
   by itself and its solution (`test/solutions.json`) passes it with three stars.
 - Birds: the robin; the canary (from level 4) — a tap in flight splits it into three; the heavy owl (from level 14)
   that breaks stone; the puffin (from level 23) — a tap or a moment after it touches anything, a blast; the oriole
-  (from level 93) — a tap before it touches anything makes it dash on, through wood.
+  (from level 92) — a tap before it touches anything makes it dash on, through wood.
 - Things: TNT (from level 8) blows up a moment after it breaks and sets off the TNT near it; a piglet in a helmet
   (from level 42) is not taken by a plain knock — it takes the heavy bird, a blast, a long fall or falling stone; ropes
   (from level 63) hold loads, a bird flying through or a blast cuts them; trampolines (from level 88) throw a bird back

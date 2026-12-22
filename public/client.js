@@ -18,7 +18,7 @@ import { $, on, sheet, langSheet, settingsSheet, anySheetOpen, closeTopSheet, ve
 import { perfStrip } from './kit/perf.js';
 import { Game } from './core.js';
 import { LEVELS, CHAPTERS } from './levels.js';
-import { starsOf as starsIn, totalStars as sumStars, unlocked as isOpen, chapterOf as chapterIn, chapterOpen, firstToPlay, nextAfter, cleanSave } from './progress.js';
+import { starsOf as starsIn, totalStars as sumStars, unlocked as isOpen, chapterOf as chapterIn, chapterOpen, nextAfter, freshAfter, cleanSave } from './progress.js';
 import { createView, paintThumb, themeOf } from './view.js';
 import { paintBird, paintPig } from './birds.js';
 import { nameCanvas } from './paper.js';
@@ -29,6 +29,8 @@ const SET_KEY = 'sling.settings', SAVE_KEY = 'sling.save';
 const settings = loadSettings(SET_KEY, { vol: 0.6, music: 0.4, haptic: true });
 // stars: the best of every level (0 — not passed); at: the level the play button starts; seen: shot kinds already shown
 const progress = cleanSave(load(SAVE_KEY, 1, {}), LEVELS.length);
+// a passed level under the play button (an update brought new ones): go on to a level still to be passed
+if (progress.stars[progress.at]) { const at = freshAfter(CHAPTERS, progress.stars, progress.at); if (at >= 0) progress.at = at; }
 const saveSettings = () => save(SET_KEY, settings);
 const saveProgress = () => save(SAVE_KEY, progress);
 initAudio(settings);
@@ -254,9 +256,9 @@ function startLevel(i) {
 function finish() {
   const i = game.level, s = game.stars;
   if (s > starsOf(i)) { while (progress.stars.length <= i) progress.stars.push(0); progress.stars[i] = s; }
-  // the play button goes on from here; at a closed door — back to the first level still to be passed
-  let at = nextAfter(CHAPTERS, progress.stars, i);
-  for (let c = 0; at < 0 && c < CHAPTERS.length; c++) at = firstToPlay(CHAPTERS, progress.stars, c);
+  // the play button goes on to a level still to be passed; all are passed — just to the next one
+  let at = freshAfter(CHAPTERS, progress.stars, i);
+  if (at < 0) at = nextAfter(CHAPTERS, progress.stars, i);
   progress.at = at < 0 ? i : at;
   saveProgress();
 }
