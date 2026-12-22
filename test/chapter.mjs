@@ -52,7 +52,7 @@ export function chapterTests(id) {
     }
   });
 
-  test(`${id}: the solutions are not a lucky pixel — an aim a little off still breaks something`, () => {
+  test(`${id}: the solutions are not a lucky pixel — an aim a little off still gets a target`, () => {
     let ok = 0, all = 0;
     for (const i of numbers) {
       const [a, p, s] = SOL[i + 1][0];
@@ -60,10 +60,10 @@ export function chapterTests(id) {
         const g = new Game(i);
         g.play(rad(a + da), p + dp, s);
         all++;
-        if (g.targets < g.targetsAll || g.broken > 0) ok++;
+        if (g.targets < g.targetsAll) ok++;
       }
     }
-    console.log(`${id}: ${ok} of ${all} near-misses break something`);
-    assert.ok(ok / all > 0.75, `only ${ok} of ${all} near-misses break something`);
+    console.log(`${id}: ${ok} of ${all} near-misses get a target`);
+    assert.ok(ok / all > 0.75, `only ${ok} of ${all} near-misses get a target`);
   });
 }

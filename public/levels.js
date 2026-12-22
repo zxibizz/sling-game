@@ -4,12 +4,16 @@
 import valley from './levels/valley.js';
 import powder from './levels/powder.js';
 import stone from './levels/stone.js';
+import ropes from './levels/ropes.js';
+import pads from './levels/pads.js';
 
 // id, its levels, the stars in all that open it
 const LIST = [
   ['valley', valley, 0],
   ['powder', powder, 15],
   ['stone', stone, 30],
+  ['ropes', ropes, 45],
+  ['pads', pads, 60],
 ];
 
 export const LEVELS = LIST.flatMap(([, levels]) => levels);

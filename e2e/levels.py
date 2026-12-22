@@ -68,7 +68,8 @@ def main():
             pg.evaluate('document.getElementById("btnPause").click()')
             pg.close()
             errors.extend(more)
-        page.click('#btnWonLevels')
+        # opened from the game, not from the last card: the last level may not have been won
+        page.evaluate('document.getElementById("btnLevels").click()')
         page.wait_for_timeout(500)
         page.screenshot(path=str(OUT / f'{chapter}-sheet.png'))
         c.ok(not errors, 'no errors on the page: ' + '; '.join(errors[:3]))
