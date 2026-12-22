@@ -512,7 +512,7 @@ export function createView() {
 export function paintThumb(cv, i, w, h, dpr, chapter = 0) {
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   cv.style.width = w + 'px'; cv.style.height = h + 'px';
-  const ctx = cv.getContext('2d'), u = (w / 9.6) * dpr, ox = -2.7 * u, gy = h * dpr * 0.84, th = themeOf(chapter);
+  const ctx = cv.getContext('2d'), u = (w / 10) * dpr, ox = -2.7 * u, gy = h * dpr * 0.84, th = themeOf(chapter);
   ctx.fillStyle = th.page; ctx.fillRect(0, 0, cv.width, gy);
   ctx.fillStyle = th.ground; ctx.fillRect(0, gy, cv.width, cv.height - gy);
   const col = { wood: '#d9a066', stone: '#8d97a3', glass: '#8fd0e0', rock: th.rock, tnt: '#dc4436' };

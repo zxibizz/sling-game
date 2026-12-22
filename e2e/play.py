@@ -83,8 +83,10 @@ def main():
         page.click('#btnWonLevels')
         page.wait_for_timeout(400)
         n = page.evaluate('document.querySelectorAll(".levels button[data-i]").length')
-        locked = page.evaluate('[...document.querySelectorAll(".levels button[data-i]")].filter((b) => b.disabled).length')
-        c.ok(n == page.evaluate('__sling.LEVELS.length') and locked == n - 4, f'the levels sheet: {n} levels, {locked} locked')
+        # (the sheet marks the locks of the page it shows)
+        locked = page.evaluate('document.querySelectorAll(".levels:not([hidden]) button[data-i]:disabled").length')
+        size = page.evaluate('__sling.CHAPTERS[0].size')
+        c.ok(n == page.evaluate('__sling.LEVELS.length') and locked == size - 4, f'the levels sheet: {n} levels, {locked} of {size} locked in the first chapter')
         page.screenshot(path=str(OUT / 'levels.png'))
 
         # sizes
@@ -93,7 +95,7 @@ def main():
             more = watch_errors(pg)
             pg.goto(base + '/?lang=ru')
             pg.wait_for_selector('#home:not([hidden])')
-            pg.evaluate('__sling.startLevel(23)')
+            pg.evaluate('__sling.startLevel(__sling.LEVELS.length - 1)')
             pg.wait_for_timeout(1200)
             L = pg.evaluate('__sling.L')
             fits = L['ox'] >= 0 and L['ox'] + 12.4 * L['u'] <= w + 0.5 and L['gy'] - 9 * L['u'] >= 50 and L['gy'] < h

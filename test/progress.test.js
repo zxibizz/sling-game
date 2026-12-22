@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unlocked, nextAfter, cleanSave } from '../public/progress.js';
+import { unlocked, nextAfter, chapterOpen, cleanSave } from '../public/progress.js';
+import { LEVELS, CHAPTERS } from '../public/levels.js';
 
 const CH = [{ id: 'a', from: 0, size: 5, need: 0 }, { id: 'b', from: 5, size: 5, need: 8 }];
 const open = (stars) => Array.from({ length: 10 }, (_, i) => i).filter((i) => unlocked(CH, stars, i));
@@ -20,6 +21,28 @@ test('progress: next goes on, into an open chapter, or back to the levels', () =
   assert.equal(nextAfter(CH, [1, 1, 1, 1, 1], 4), -1);   // 5 stars: the next chapter asks for 8
   assert.equal(nextAfter(CH, [3, 3, 1, 1, 1], 4), 5);
   assert.equal(nextAfter(CH, [3, 3, 3, 3, 3, 1, 1, 1, 1, 1], 9), -1);
+});
+
+// a player who passes everything open with one star, except the levels he cannot get through
+function play(stuck) {
+  const stars = [];
+  for (let again = true; again;) {
+    again = false;
+    for (let i = 0; i < LEVELS.length; i++) if (!stars[i] && !stuck.includes(i) && unlocked(CHAPTERS, stars, i)) { stars[i] = 1; again = true; }
+  }
+  return stars;
+}
+
+test('progress: one star everywhere but three stuck levels still opens the next chapter', () => {
+  for (const [c, next] of CHAPTERS.slice(1).entries()) {
+    const chapter = CHAPTERS[c], before = next.from;
+    assert.ok(before - 3 >= next.need, `${next.id} asks for ${next.need} of ${before - 3} stars`);
+    // the three stuck levels are the chapter's last: everything else is open to be played
+    const last = chapter.from + chapter.size;
+    assert.ok(chapterOpen(CHAPTERS, play([last - 3, last - 2, last - 1]), c + 1), next.id);
+    // any two stuck levels, anywhere in the chapter, never close the road
+    for (let i = chapter.from; i < last; i++) for (let j = i + 1; j < last; j++) assert.ok(chapterOpen(CHAPTERS, play([i, j]), c + 1), `${next.id}: stuck on ${i + 1} and ${j + 1}`);
+  }
 });
 
 test('progress: a broken save reads as far as it makes sense', () => {

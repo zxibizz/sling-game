@@ -17,14 +17,14 @@ is cut from paper; the birds are real ones (a robin, an owl, a canary, a puffin)
 - Materials: glass breaks at a knock, wood takes a few, stone takes the heavy ball or the bomb. Damage comes from the
   contact's push (planck.js impulses) above each material's threshold; a block shows cracks as it weakens. Breaks
   throw scraps of paper and dust and shake the screen a little; a hit piglet is gone in a soft white puff.
-- 24 levels built by hand (`public/levels.js`), every one checked: it stands still by itself and the solver
-  (`tools/solve.mjs`) passes it with three stars by aims a person can hit (the aim's neighbours on the grid score too).
+- 62 levels built by hand in three chapters (`public/levels/`); the second opens at 15 stars, the third at 30. Every
+  one is checked: it stands still by itself and its solution (`test/solutions.json`) passes it with three stars.
 
 ## Layout
 
 - `public/` — the game, served as it is (no build step):
   - `core.js` — the rules: the planck.js world at a fixed 1/60 s step, pieces, shots, damage, stars;
-  - `levels.js` — the levels; `view.js` — layout and drawing (background canvas, cached sprites, particles);
+  - `levels.js` — the chapters and the list of levels; `levels/` — a file per chapter and `pieces.js`; `view.js` — layout and drawing (background canvas, cached sprites, particles);
   - `paper.js` — a sheet of paper, its grain, the name on the home screen; `birds.js` — the birds and the piglet;
   - `sounds.js` — the recorded sounds (`sfx/`); `client.js` — screens and input;
   - `vendor/planck.mjs` — [planck.js](https://github.com/piqnt/planck.js) 1.5.1 (MIT, `vendor/LICENSE-planck.txt`),
@@ -34,10 +34,10 @@ is cut from paper; the birds are real ones (a robin, an owl, a canary, a puffin)
   - `kit/` — the shell from [game-kit](https://github.com/zxibizz/game-kit): screen and canvas, sound, saving,
     updates, languages, settings. **Not edited here**: change it in game-kit and run `tools/kit-sync.mjs`.
 - `server/` — Node 22 without dependencies: static files and `/healthz`.
-- `test/` — `node --test test/*.test.js`: `core.test.js` (rules; every level stands and is passed by
-  `solutions.json`), `kit.test.js` from game-kit.
+- `test/` — `node --test test/*.test.js`: `core.test.js` (rules), `levels*.test.js` (the list and each
+  chapter's levels, `chapter.mjs`), `kit.test.js` from game-kit and others.
 - `tools/solve.mjs` — finds a way through the levels and writes `test/solutions.json`; `tools/icons.py` — the icons.
-- `e2e/play.py` — the game in Chromium.
+- `e2e/play.py` — the game in Chromium; `e2e/levels.py <chapter>` — every level of a chapter passed in Chromium.
 
 ## Develop
 
@@ -46,6 +46,7 @@ npm start                          # http://localhost:8080
 node --test test/*.test.js
 node tools/solve.mjs [levels]      # after changing a level or the physics: new solutions (about 30 s for all)
 pwpy e2e/play.py && pwpy ../game-kit/e2e/shell.py .
+pwpy e2e/levels.py valley          # and powder, stone
 node tools/release.mjs --assets    # after adding or removing a file in public/
 ```
 
