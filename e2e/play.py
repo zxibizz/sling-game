@@ -3,7 +3,7 @@
 - the home screen with the level behind it; play starts the first level with a shot in the sling;
 - a short pull is called off; a pull drawn with the pointer shoots (fewer shots left), the aim follows the finger;
 - level 1 passed by a real pull along the solver's aim (test/solutions.json): the card with the stars, the next
-  level opens; the levels sheet shows every level, the locked ones locked;
+  level opens; the levels sheet holds every level, the locked ones locked;
 - the field fits phones upright and on their side, a tablet, a desktop and a small phone.
 The shell itself (offline, update, iPhone window, languages) is checked by game-kit's e2e/shell.py.
 Screenshots: ~/tmp/e2e/sling/.
@@ -84,7 +84,7 @@ def main():
         page.wait_for_timeout(400)
         n = page.evaluate('document.querySelectorAll(".levels button[data-i]").length')
         locked = page.evaluate('[...document.querySelectorAll(".levels button[data-i]")].filter((b) => b.disabled).length')
-        c.ok(n == page.evaluate('__sling.LEVELS.length') and locked == n - 2, f'the levels sheet: {n} levels, {locked} locked')
+        c.ok(n == page.evaluate('__sling.LEVELS.length') and locked == n - 4, f'the levels sheet: {n} levels, {locked} locked')
         page.screenshot(path=str(OUT / 'levels.png'))
 
         # sizes

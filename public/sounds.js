@@ -44,7 +44,7 @@ const last = {};
 function gate(key, min) { const t = now(); if (t - (last[key] || 0) < min) return false; last[key] = t; return true; }
 
 const BREAK = { wood: ['wood1', 'wood2', 'wood3'], glass: ['glass1', 'glass2', 'glass3'], stone: ['stone1', 'stone2'] };
-const HIT = { wood: ['woodhit1', 'woodhit2'], glass: ['glasshit1', 'glasshit2'], stone: ['stonehit'], rock: ['thud'], gem: ['glasshit1'] };
+const HIT = { wood: ['woodhit1', 'woodhit2'], glass: ['glasshit1', 'glasshit2'], stone: ['stonehit'], rock: ['thud'], gem: ['glasshit1'], tnt: ['woodhit1', 'woodhit2'] };
 
 export const sfx = {
   tap() { if (!play('woodhit2', { rate: 1.5, vol: 0.3 })) note(440, { type: 'triangle', vol: 0.12, dur: 0.1, lp: 1800 }); },
@@ -77,5 +77,10 @@ export const sfx = {
   star(k) { if (!play('star', { rate: 1 + k * 0.19, vol: 0.55 })) note(660 * (1 + k * 0.25), { type: 'triangle', vol: 0.16, dur: 0.3 }); },
   won() { if (!play('won', { vol: 0.6 })) note(523, { type: 'triangle', vol: 0.16, dur: 0.4, to: 784 }); },
   failed() { if (play('fail', { vol: 0.55 })) return; note(392, { type: 'triangle', vol: 0.14, dur: 0.25, lp: 1600 }); note(294, { type: 'triangle', vol: 0.14, dur: 0.4, delay: 0.22, lp: 1400 }); },
+  // the new things: the same recordings at another pitch
+  clang() { if (!gate('clang', 0.08)) return; if (!play('stonehit', { rate: 2.1, vol: 0.5 })) note(880, { type: 'triangle', vol: 0.16, dur: 0.18 }); play('glasshit2', { rate: 0.65, vol: 0.45 }); haptic(14); },
+  pad(k = 1) { if (!gate('pad', 0.08)) return; if (!play('twang', { rate: 1.7, vol: 0.3 + 0.3 * Math.min(1, k) })) note(300, { type: 'triangle', vol: 0.14, dur: 0.18, to: 700 }); },
+  cut() { if (!gate('cut', 0.05)) return; if (!play('split', { rate: 1.6, vol: 0.45 })) note(900, { type: 'triangle', vol: 0.12, dur: 0.08 }); play('twang', { rate: 2.2, vol: 0.2 }); },
+  dash() { if (!play('whoosh', { rate: 1.7, vol: 0.7 })) note(500, { type: 'triangle', vol: 0.14, dur: 0.2, to: 1100 }); },
   ready() { play('woodhit1', { rate: 1.4, vol: 0.18 }); },
 };

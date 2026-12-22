@@ -17,8 +17,9 @@ import { addIcons } from './kit/icons.js';
 import { $, on, sheet, langSheet, settingsSheet, anySheetOpen, closeTopSheet, versionLabel } from './kit/ui.js';
 import { perfStrip } from './kit/perf.js';
 import { Game } from './core.js';
-import { LEVELS } from './levels.js';
-import { createView, paintThumb } from './view.js';
+import { LEVELS, CHAPTERS } from './levels.js';
+import { starsOf as starsIn, totalStars as sumStars, unlocked as isOpen, chapterOf as chapterIn, chapterOpen, firstToPlay, nextAfter } from './progress.js';
+import { createView, paintThumb, themeOf } from './view.js';
 import { paintBird, paintPig } from './birds.js';
 import { nameCanvas } from './paper.js';
 import { sfx } from './sounds.js';
@@ -34,9 +35,12 @@ initAudio(settings);
 const query = new URLSearchParams(location.search);
 const WON_CARD = 1.9, FAILED_CARD = 0.9;   // seconds from the end to the card
 const MIN_POWER = 0.14;                   // a pull shorter than this is called off
-const starsOf = (i) => progress.stars[i] || 0;
-const unlocked = (i) => i === 0 || starsOf(i - 1) > 0 || starsOf(i) > 0;
-const totalStars = () => progress.stars.reduce((a, b) => a + (b || 0), 0);
+const starsOf = (i) => starsIn(progress.stars, i);
+const chapterOf = (i) => chapterIn(CHAPTERS, i);
+const unlocked = (i) => isOpen(CHAPTERS, progress.stars, i);
+const totalStars = () => sumStars(progress.stars);
+// shots for three stars
+const parOf = (def) => def.par ?? Math.max(1, def.shots.length - 2);
 if (query.has('level')) progress.at = Math.max(0, Math.min(LEVELS.length - 1, Number(query.get('level')) - 1));
 
 // ---------- the game ----------
@@ -100,6 +104,10 @@ function events(g, sound) {
       case 'pop': sfx.pop(); break;
       case 'split': sfx.split(); break;
       case 'boom': sfx.boom(); break;
+      case 'clang': sfx.clang(); break;
+      case 'pad': sfx.pad(e.k); break;
+      case 'cut': sfx.cut(); break;
+      case 'dash': sfx.dash(); break;
       case 'poof': sfx.poof(); break;
       case 'ready': sfx.ready(); newKind(); break;
       case 'failed': mode = 'failed'; endAt = time; drag = null; sfx.failed(); break;
@@ -108,19 +116,42 @@ function events(g, sound) {
   }
   g.events.length = 0;
 }
-// a shot kind met for the first time: a word on how to use it
-let toastT = 0;
+// a shot kind or a thing met for the first time: a short word on what it does, one after another
+let toastT = 0, hints = [];
+function hint(key) { if (!progress.seen.includes(key) && !hints.includes(key)) hints.push(key); }
+// seen keeps the birds by their kind (as older saves do) and the things as 'thing.…'
 function newKind() {
   const k = game && game.state === 'aim' ? game.next : null;
-  if (!k || k === 'ball' || progress.seen.includes(k)) return;
+  if (k && k !== 'ball' && !progress.seen.includes(k)) hint(k);
+}
+function newThings(def) {
+  for (const it of def.items) {
+    if (it.k === 'tnt') hint('thing.tnt');
+    if (it.k === 'target' && it.helmet) hint('thing.helmet');
+    if (it.k === 'pad') hint('thing.pad');
+    if (it.hang) hint('thing.rope');
+  }
+}
+function toasts() {
+  const el = $('toast');
+  if (!el.hidden && time > toastT) el.hidden = true;
+  if (!el.hidden || mode !== 'play' || !hints.length) return;
+  const k = hints.shift();
   progress.seen.push(k); saveProgress();
-  $('toast').textContent = t('shot.' + k);
-  $('toast').hidden = false; bump($('toast'));
+  el.textContent = t(k.startsWith('thing.') ? k : 'shot.' + k);
+  el.hidden = false; bump(el);
   toastT = time + 4.5;
+}
+// the page around the canvases takes the chapter's sky too
+function theme(i) {
+  const c = chapterOf(i), page = themeOf(c).page;
+  document.documentElement.style.setProperty('--bg', page);
+  document.querySelector('meta[name="theme-color"]').content = page;
+  return c;
 }
 // the home screen's picture: the level the play button starts, still
 function demoGame() {
-  if (!demo || demo.level !== progress.at) { demo = new Game(progress.at); view.setLevel(demo.def); }
+  if (!demo || demo.level !== progress.at) { demo = new Game(progress.at); view.setLevel(demo.def, theme(progress.at)); }
   return demo;
 }
 
@@ -134,7 +165,7 @@ loop((dt, now) => {
     if (mode === 'won' && time - endAt > WON_CARD && $('won').hidden) showWon();
     if (mode === 'failed' && time - endAt > FAILED_CARD && $('failed').hidden) showFailed();
   }
-  if (!$('toast').hidden && time > toastT) $('toast').hidden = true;
+  toasts();
   const g = mode === 'home' ? demoGame() : game;
   if (!g) return;
   if ((mode === 'pause' || (mode === 'home' && !view.busy)) && !perf && !fresh) return;   // nothing moves (a pause freezes the effects)
@@ -213,30 +244,41 @@ function startLevel(i) {
   levels.close();
   mode = 'play'; drag = null; keyAim = null;
   game = new Game(i);
-  view.setLevel(game.def);
+  view.setLevel(game.def, theme(i));
+  hints = []; $('toast').hidden = true; toastLeft = 0;
   progress.at = i; saveProgress();
   fresh = true;
   hud();
   show(null);
-  newKind();
+  newThings(game.def); newKind();
 }
 // a level passed: its stars are kept (the best), the next one opens
 function finish() {
   const i = game.level, s = game.stars;
   if (s > starsOf(i)) { while (progress.stars.length <= i) progress.stars.push(0); progress.stars[i] = s; }
-  const open = LEVELS.findIndex((_, k) => starsOf(k) === 0);
-  progress.at = open < 0 ? Math.min(LEVELS.length - 1, i + 1) : open;
+  // the play button goes on from here; at a closed door — back to the first level still to be passed
+  let at = nextAfter(CHAPTERS, progress.stars, i);
+  for (let c = 0; at < 0 && c < CHAPTERS.length; c++) at = firstToPlay(CHAPTERS, progress.stars, c);
+  progress.at = at < 0 ? i : at;
   saveProgress();
 }
 function showWon() {
   $('wonLevel').textContent = String(game.level + 1);
   const st = $('wonStars').children;
   for (let k = 0; k < 3; k++) st[k].classList.toggle('on', k < game.stars);
+  $('wonPar').textContent = t('won.par', parOf(game.def));
+  $('wonPar').hidden = game.stars >= 3;
   for (let k = 0; k < game.stars; k++) setTimeout(() => { if (!$('won').hidden) sfx.star(k); }, 250 * k + 120);
   show('won');
 }
 function showFailed() { $('failedLevel').textContent = String(game.level + 1); face($('failedPig'), 88, 32, paintPig); show('failed'); }
-function next() { startLevel(game.level + 1 < LEVELS.length ? game.level + 1 : 0); }
+// on to the next level; at the end of a chapter into the next one, if it is open, else to the levels screen
+function next() {
+  const i = nextAfter(CHAPTERS, progress.stars, game.level);
+  if (i >= 0) { startLevel(i); return; }
+  const c = chapterOf(game.level), end = game.level === CHAPTERS[c].from + CHAPTERS[c].size - 1;
+  levels.open(end ? Math.min(CHAPTERS.length - 1, c + 1) : c);
+}
 function pause() {
   // the end: the card at once (the pause and back buttons must answer in the moment before it comes by itself)
   if (mode === 'won' && $('won').hidden) { showWon(); return; }
@@ -250,45 +292,88 @@ function resume() {
   if (toastLeft > 0) { $('toast').hidden = false; toastT = time + toastLeft; toastLeft = 0; }
 }
 
-// ---------- the levels sheet: every level's picture, its stars, locks ----------
+// ---------- the levels sheet: a page for every chapter, every level's picture, its stars, locks ----------
 const levels = (() => {
   const s = sheet('levels', { label: t('a11y.levels'), cls: 'levels-sheet' });
-  const grid = document.createElement('div');
-  grid.className = 'levels';
-  const done = document.createElement('button');
-  done.className = 'ob'; done.setAttribute('aria-label', t('kit.done'));
-  done.innerHTML = '<svg aria-hidden="true"><use href="#i-done"/></svg>';
-  done.addEventListener('click', () => s.close());
-  s.card.append(grid, done);
-  const buttons = LEVELS.map((lv, i) => {
-    const b = document.createElement('button');
-    b.dataset.i = String(i);
-    b.setAttribute('aria-label', `${t('a11y.level')} ${i + 1}`);
-    const cv = document.createElement('canvas');
-    b.append(cv);
-    b.insertAdjacentHTML('beforeend', `<span class="n num">${i + 1}</span><span class="st"></span><span class="lk" hidden><svg aria-hidden="true"><use href="#i-lock"/></svg></span>`);
-    grid.append(b);
-    return { b, cv, painted: false };
-  });
-  grid.addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-i]');
-    if (!b || b.disabled) return;
-    sfx.tap();
-    startLevel(Number(b.dataset.i));
-  });
+  s.card.innerHTML = `<div class="chead"><button class="arrow" data-step="-1" aria-label="${t('a11y.prevChapter')}"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+    <div class="ctab"><span class="cname"></span><span class="cstars num"><svg aria-hidden="true"><use href="#i-star"/></svg><span></span></span></div>
+    <button class="arrow next" data-step="1" aria-label="${t('a11y.nextChapter')}"><svg aria-hidden="true"><use href="#i-back"/></svg></button></div>
+    <div class="cbody"><div class="cpages"></div><div class="cneed num" hidden><svg aria-hidden="true"><use href="#i-lock"/></svg><span class="need"><svg aria-hidden="true"><use href="#i-star"/></svg><span></span></span></div></div>
+    <div class="cfoot"><div class="cdots"></div><button class="ob cdone" aria-label="${t('kit.done')}"><svg aria-hidden="true"><use href="#i-done"/></svg></button></div>`;
+  const q = (sel) => s.card.querySelector(sel);
   const star = (lit) => `<svg class="${lit ? 'on' : ''}" aria-hidden="true"><use href="#i-star"/></svg>`;
+  let page = 0, cur = 0, buttons = [], pages = [];
+  // built at the first opening, and anew should the list of levels change
+  function build() {
+    buttons = [];
+    q('.cpages').replaceChildren(...(pages = CHAPTERS.map((ch, c) => {
+      const grid = document.createElement('div');
+      grid.className = 'levels'; grid.hidden = true;
+      for (let i = ch.from; i < ch.from + ch.size && i < LEVELS.length; i++) {
+        const b = document.createElement('button');
+        b.dataset.i = String(i);
+        b.setAttribute('aria-label', `${t('a11y.level')} ${i + 1}`);
+        const cv = document.createElement('canvas');
+        b.append(cv);
+        b.insertAdjacentHTML('beforeend', `<span class="n num">${i + 1}</span><span class="st"></span><span class="lk" hidden><svg aria-hidden="true"><use href="#i-lock"/></svg></span>`);
+        grid.append(b);
+        buttons[i] = { b, cv, c, painted: false };
+      }
+      return grid;
+    })));
+    q('.cdots').replaceChildren(...CHAPTERS.map((ch, c) => {
+      const d = document.createElement('button');
+      d.dataset.c = String(c); d.style.setProperty('--tab', themeOf(c).tab);
+      d.setAttribute('aria-label', t('chapter.' + ch.id));
+      return d;
+    }));
+    q('.cdots').hidden = q('.arrow').hidden = q('.arrow.next').hidden = CHAPTERS.length < 2;
+  }
+  function turn(c) {
+    page = Math.max(0, Math.min(CHAPTERS.length - 1, c));
+    const ch = CHAPTERS[page], open = chapterOpen(CHAPTERS, progress.stars, page), th = themeOf(page);
+    s.card.style.setProperty('--tab', th.tab); s.card.style.setProperty('--paper', th.page);
+    q('.cname').textContent = t('chapter.' + ch.id);
+    let got = 0;
+    buttons.forEach((o, i) => {
+      if (o.c !== page) return;
+      if (!o.painted) { paintThumb(o.cv, i, 56, 40, Math.min(2, devicePixelRatio || 1), page); o.painted = true; }
+      const can = unlocked(i), n = starsOf(i);
+      got += n;
+      o.b.disabled = !can;
+      o.b.classList.toggle('cur', i === cur);
+      o.b.querySelector('.lk').hidden = can || !open;
+      o.b.querySelector('.st').innerHTML = star(n > 0) + star(n > 1) + star(n > 2);
+    });
+    q('.cstars span').textContent = `${got}/${ch.size * 3}`;
+    q('.cneed').hidden = open;
+    q('.cneed .need span').textContent = `${totalStars()} / ${ch.need}`;
+    pages.forEach((p, c2) => { p.hidden = c2 !== page; });
+    q('.arrow').disabled = page === 0; q('.arrow.next').disabled = page === CHAPTERS.length - 1;
+    [...q('.cdots').children].forEach((d, c2) => { d.classList.toggle('on', c2 === page); d.classList.toggle('shut', !chapterOpen(CHAPTERS, progress.stars, c2)); });
+  }
+  s.card.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    if (b.classList.contains('cdone')) { s.close(); return; }
+    sfx.tap();
+    if (b.dataset.i !== undefined) startLevel(Number(b.dataset.i));
+    else turn(b.dataset.c !== undefined ? Number(b.dataset.c) : page + Number(b.dataset.step));
+  });
+  // a swipe across the pictures turns the page too
+  let from = null;
+  q('.cbody').addEventListener('pointerdown', (e) => { from = { x: e.clientX, y: e.clientY }; });
+  q('.cbody').addEventListener('pointerup', (e) => {
+    const dx = from ? e.clientX - from.x : 0;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(e.clientY - from.y)) turn(page - Math.sign(dx));
+    from = null;
+  });
   return {
-    open() {
-      const cur = mode === 'home' ? progress.at : game ? game.level : progress.at;
-      buttons.forEach((o, i) => {
-        if (!o.painted) { paintThumb(o.cv, i, 56, 40, Math.min(2, devicePixelRatio || 1)); o.painted = true; }
-        const open = unlocked(i), n = starsOf(i);
-        o.b.disabled = !open;
-        o.b.classList.toggle('cur', i === cur);
-        o.b.querySelector('.lk').hidden = open;
-        o.b.querySelector('.st').innerHTML = star(n > 0) + star(n > 1) + star(n > 2);
-      });
+    open(chapter) {
+      cur = mode === 'home' ? progress.at : game ? game.level : progress.at;
+      if (buttons.length !== LEVELS.length || pages.length !== CHAPTERS.length) build();
       s.show();
+      turn(chapter ?? chapterOf(cur));
       buttons[cur]?.b.scrollIntoView({ block: 'nearest' });
     },
     close: () => s.close(),
@@ -324,4 +409,4 @@ initUpdate({ button: $('btnUpdate'), idle: () => mode === 'home' && !anySheetOpe
 versionLabel($('home'), VERSION);
 document.title = t('app.name');
 showHome();
-window.__sling = { get mode() { return mode; }, get game() { return game; }, progress, L, view, startLevel, LEVELS };   // for the browser checks
+window.__sling = { get mode() { return mode; }, get game() { return game; }, progress, L, view, startLevel, LEVELS, CHAPTERS };   // for the browser checks
