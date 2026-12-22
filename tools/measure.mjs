@@ -154,7 +154,7 @@ const round = (v, n = 2) => Math.round(v * 10 ** n) / 10 ** n;
 const shot = (deg, power, tap) => [round(deg, 1), round(Math.max(0.3, Math.min(1, power)), 3), tap < 0 ? -1 : round(Math.max(0.03, tap))];
 const GRID_TAPS = { triple: [0.35, 0.6], bomb: [-1, 0.7], dash: [0.05, 0.45, -1] };
 
-// what is worth trying from this state: aims at targets, dynamite, ropes and the feet of the structure, then a grid
+// what is worth trying from this state: aims at targets, dynamite, ropes, pads and the feet of the structure, then a grid
 function candidates(g, limit, seed) {
   const kind = g.next, R = rng(seed);
   const points = [];
@@ -164,6 +164,8 @@ function candidates(g, limit, seed) {
     const q = r.o.body.getWorldPoint({ x: r.lx, y: r.ly });
     points.push({ x: (r.ax + q.x) / 2, y: (r.ay + q.y) / 2 });
   }
+  // the pads, for the shots that have to bounce
+  for (const q of g.pads || []) for (const s of [-0.25, 0.25]) points.push({ x: q.x0 + Math.cos(q.a) * q.w * s, y: q.y0 + Math.sin(q.a) * q.w * s });
   const feet = g.objs.filter((o) => o.k !== 'target' && o.k !== 'tnt').map((o) => o.body.getPosition()).sort((a, b) => a.y - b.y || a.x - b.x);
   const taken = [];
   for (const p of feet) if (taken.length < 3 && taken.every((q) => Math.abs(q.x - p.x) > 1)) taken.push(p);
