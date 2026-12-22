@@ -16,10 +16,25 @@ const frame = (mat, x, y, w = 2.2, h = 1.6, top = mat) => [post(mat, x - w / 2 +
 const GEM = 0.42 * Math.sqrt(3);   // a gem's height
 const F = 1.9;                     // a frame's height (posts 1.6 and the slab)
 
-const B = 'ball', H = 'heavy', T = 'triple', X = 'bomb';
+// TNT: a crate that goes off when it breaks; a target in a helmet; a pad that throws back what lands on it (tilted by
+// a, radians; its middle is 0.15 above y)
+const tnt = (x, y) => ({ k: 'tnt', x, y: y + 0.4, w: 0.8, h: 0.8 });
+const helmet = (x, y, r = 0.42) => ({ ...gem(x, y, r), helmet: true });
+const pad = (x, y, w = 1.6, a = 0) => ({ k: 'pad', x, y: y + 0.15, w, a });
+// a piece on ropes, placed as ever; a number — one rope of that length straight up, or a list of the fixed points
+// { x, y, at } the ropes go from (at — where on the piece's top, from its middle)
+const hung = (item, rope) => {
+  const top = item.y + (item.k === 'ball' ? item.r : item.k === 'target' ? item.r * Math.sqrt(3) / 2 : item.h / 2);
+  return { ...item, hang: typeof rope === 'number' ? [{ x: item.x, y: top + rope, at: 0 }] : rope.map(({ x, y, at = 0 }) => ({ x, y, at })) };
+};
+// three stars for this many shots (without it: the queue less two)
+const par = (n, lvl) => ({ ...lvl, par: n });
+
+const B = 'ball', H = 'heavy', T = 'triple', X = 'bomb', D = 'dash';
 // (the pieces were first placed for a sling at x = 2.2; DX moves them all nearer, so everything is bigger on a phone)
 const DX = -2.7;
-const level = (shots, ...items) => ({ shots, items: items.flat(Infinity).map((it) => ({ ...it, x: Math.round((it.x + DX) * 1000) / 1000 })) });
+const moved = (p) => ({ ...p, x: Math.round((p.x + DX) * 1000) / 1000 });
+const level = (shots, ...items) => ({ shots, items: items.flat(Infinity).map((it) => ({ ...moved(it), ...(it.hang && { hang: it.hang.map(moved) }) })) });
 
 export const LEVELS = [
   // 1 — a glass tower of two floors
@@ -82,3 +97,11 @@ export const LEVELS = [
     rock(11.8, 0, 2, 1), frame('glass', 11.8, 1, 1.8, 1.4), gem(11.8, 1), slab('wood', 11.8, 2.7, 2.6), gem(11.8, 3),
     frame('stone', 14, 0, 1.6, 2.4), gem(14, 0), wedge('stone', 13.6, 2.7, 0.8, 0.8, true), wedge('stone', 14.4, 2.7, 0.8, 0.8)),
 ];
+
+// the chapters of the list: from — the first level (from 0), size — how many, need — stars in all to open it
+export const CHAPTERS = [
+  { id: 'valley', from: 0, size: 24, need: 0 },
+];
+
+// the pieces, for the tests
+export { box, post, slab, crate, ball, gem, rock, wedge, frame, tnt, helmet, pad, hung, level, par };
