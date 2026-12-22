@@ -456,7 +456,11 @@ export function createView() {
   function drawRopes(ctx, g, d, s) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     for (const r of g.ropes || []) {
-      if (r.dead || r.o.dead) { ropeAt.delete(r.id); continue; }
+      if (r.dead || r.o.dead) {   // a load broken or gone off the field: the rope snaps off it, as when cut
+        const was = ropeAt.get(r.id);
+        if (was) cutRope({ id: r.id, x: was.bx, y: was.by });
+        continue;
+      }
       const q = r.o.body.getWorldPoint({ x: r.lx, y: r.ly });
       ropeAt.set(r.id, { ax: r.ax, ay: r.ay, bx: q.x, by: q.y });
       paintRope(ctx, sx(r.ax) * d, sy(r.ay) * d, sx(q.x) * d, sy(q.y) * d, s, d);

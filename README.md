@@ -12,7 +12,7 @@ is cut from paper; the birds are real ones (a robin, an owl, a canary, a puffin,
 - A level is won when every piglet is hit or has fallen off the field. Stars are for how few birds it took: up to the
   level's `par` — three stars, one more — two, otherwise one.
 - Chapters: Green Valley (21 levels), Powder Town (20, opens at 15 stars in all), Stone Hills (21, at 30), Ropes (25,
-  at 45), Springs (21, at 60) — 108 levels, built by hand (`public/levels/`). In an open chapter every passed level
+  at 45), Springs (21, at 60), All Together (22, at 75) — 130 levels, built by hand (`public/levels/`). In an open chapter every passed level
   and the first three not yet passed can be played; what is passed stays open. Every level is checked: it stands still
   by itself and its solution (`test/solutions.json`) passes it with three stars.
 - Birds: the robin; the canary (from level 4) — a tap in flight splits it into three; the heavy owl (from level 14)
@@ -53,7 +53,7 @@ npm start                          # http://localhost:8080
 node --test test/*.test.js
 node tools/solve.mjs [levels]      # after changing a level or the physics: new solutions (about 30 s for all)
 pwpy e2e/play.py && pwpy ../game-kit/e2e/shell.py .
-pwpy e2e/levels.py valley          # and powder, stone, ropes, pads
+pwpy e2e/levels.py valley          # and powder, stone, ropes, pads, all
 node tools/release.mjs --assets    # after adding or removing a file in public/
 ```
 

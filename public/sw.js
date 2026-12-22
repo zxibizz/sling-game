@@ -50,6 +50,7 @@ const ASSETS = [
   'lang/tr.js',
   'lang/zh.js',
   'levels.js',
+  'levels/all.js',
   'levels/pads.js',
   'levels/pieces.js',
   'levels/powder.js',
